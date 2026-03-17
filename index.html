@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DAP Patrimoine — Fiche d'Information Auto</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e9f2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+            max-width: 620px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 28px 40px 24px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header img.logo-img {
+            height: 44px;
+            margin-bottom: 12px;
+            background: #fff;
+            padding: 8px 20px;
+            border-radius: 8px;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #c8a94e, #e8d48b, #c8a94e);
+        }
+
+        .header .logo {
+            font-size: 28px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+
+        .header .logo span {
+            color: #c8a94e;
+        }
+
+        .header .subtitle {
+            color: rgba(255,255,255,0.7);
+            font-size: 13px;
+            margin-top: 6px;
+            font-weight: 400;
+        }
+
+        .header .badge {
+            display: inline-block;
+            background: rgba(200, 169, 78, 0.15);
+            color: #e8d48b;
+            border: 1px solid rgba(200, 169, 78, 0.3);
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 10px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .body {
+            padding: 32px 40px 36px;
+        }
+
+        .steps {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 28px;
+        }
+
+        .step {
+            flex: 1;
+            text-align: center;
+            position: relative;
+        }
+
+        .step .step-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 4px;
+            transition: all 0.3s;
+        }
+
+        .step.active .step-num {
+            background: #1a1a2e;
+            color: #fff;
+        }
+
+        .step.done .step-num {
+            background: #10b981;
+            color: #fff;
+        }
+
+        .step .step-label {
+            font-size: 11px;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        .step.active .step-label {
+            color: #1a1a2e;
+        }
+
+        .step.done .step-label {
+            color: #10b981;
+        }
+
+        .step-connector {
+            position: absolute;
+            top: 14px;
+            left: calc(50% + 20px);
+            width: calc(100% - 40px);
+            height: 2px;
+            background: #e2e8f0;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            color: #1a1a2e;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        label .required {
+            color: #e74c3c;
+            margin-left: 2px;
+        }
+
+        label .hint {
+            font-weight: 400;
+            color: #94a3b8;
+            font-size: 12px;
+            margin-left: 4px;
+        }
+
+        .file-upload {
+            border: 2px dashed #d0d5dd;
+            border-radius: 10px;
+            padding: 22px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+            background: #fafbfc;
+        }
+
+        .file-upload:hover {
+            border-color: #c8a94e;
+            background: #fffdf5;
+        }
+
+        .file-upload.has-file {
+            border-color: #10b981;
+            border-style: solid;
+            background: #f0fdf4;
+        }
+
+        .file-upload input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .file-upload .icon {
+            font-size: 28px;
+            margin-bottom: 6px;
+        }
+
+        .file-upload .text {
+            color: #64748b;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .file-upload .file-name {
+            color: #10b981;
+            font-weight: 600;
+            font-size: 13px;
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .file-upload .formats {
+            color: #b0b8c4;
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1.5px solid #d0d5dd;
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: inherit;
+            color: #333;
+            background: #fff;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #c8a94e;
+            box-shadow: 0 0 0 3px rgba(200, 169, 78, 0.12);
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.25s;
+            margin-top: 6px;
+            letter-spacing: 0.3px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #c8a94e, #e8d48b, #c8a94e);
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(26, 26, 46, 0.3);
+        }
+
+        .submit-btn:hover::before {
+            opacity: 1;
+        }
+
+        .submit-btn:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .submit-btn:disabled::before {
+            opacity: 0;
+        }
+
+        .status {
+            margin-top: 16px;
+            padding: 14px 18px;
+            border-radius: 10px;
+            font-size: 13px;
+            display: none;
+            line-height: 1.5;
+        }
+
+        .status.success {
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+            display: block;
+        }
+
+        .status.error {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+            display: block;
+        }
+
+        .status.loading {
+            background: #f8f6f0;
+            color: #78600d;
+            border: 1px solid #e8d48b;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2.5px solid #e8d48b;
+            border-top-color: #c8a94e;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            flex-shrink: 0;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .result-container {
+            margin-top: 20px;
+        }
+
+        .result-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 14px;
+        }
+
+        .result-section h3 {
+            font-size: 14px;
+            color: #1a1a2e;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #c8a94e;
+            font-weight: 700;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px 16px;
+        }
+
+        .result-field {
+            display: flex;
+            flex-direction: column;
+            padding: 4px 0;
+        }
+
+        .result-field .label {
+            font-size: 10px;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .result-field .value {
+            font-size: 13px;
+            color: #1e293b;
+            font-weight: 500;
+        }
+
+        .result-field .value.empty {
+            color: #cbd5e1;
+            font-style: italic;
+        }
+
+        .download-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+        }
+
+        .download-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 22px;
+            color: #fff;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 13px;
+            font-family: inherit;
+            transition: all 0.2s;
+            flex: 1;
+            justify-content: center;
+            min-width: 180px;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .download-btn.primary {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+        }
+
+        .download-btn.secondary {
+            background: linear-gradient(135deg, #c8a94e, #b8963a);
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 11px;
+            color: #b0b8c4;
+            margin-top: 24px;
+            padding-top: 16px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        @media (max-width: 500px) {
+            .body { padding: 24px 20px 28px; }
+            .header { padding: 24px 20px 22px; }
+            .result-grid { grid-template-columns: 1fr; }
+            .download-buttons { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="logo-dap.png" alt="DAP" class="logo-img">
+            <div class="logo"><span>DAP</span> Patrimoine</div>
+            <div class="subtitle">Fiche d'information — Pre-remplissage automatique</div>
+            <div class="badge">Service Patrimoine</div>
+        </div>
+
+        <div class="body">
+            <div class="steps" id="stepsBar">
+                <div class="step active" id="step1">
+                    <div class="step-num">1</div>
+                    <div class="step-label">Documents</div>
+                    <div class="step-connector"></div>
+                </div>
+                <div class="step" id="step2">
+                    <div class="step-num">2</div>
+                    <div class="step-label">Extraction</div>
+                    <div class="step-connector"></div>
+                </div>
+                <div class="step" id="step3">
+                    <div class="step-num">3</div>
+                    <div class="step-label">Fiches PDF</div>
+                </div>
+            </div>
+
+            <form id="ficheForm">
+                <div class="form-group">
+                    <label>Carte d'identite du client <span class="required">*</span> <span class="hint">recto ou recto/verso</span></label>
+                    <div class="file-upload" id="dropCI">
+                        <div class="icon">🪪</div>
+                        <div class="text">Cliquez ou glissez le fichier ici</div>
+                        <div class="formats">PDF, JPG ou PNG</div>
+                        <div class="file-name" id="fileNameCI"></div>
+                        <input type="file" id="fileCI" accept=".pdf,.jpg,.jpeg,.png" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Projection / Offre compagnie <span class="required">*</span></label>
+                    <div class="file-upload" id="dropProjection">
+                        <div class="icon">📄</div>
+                        <div class="text">Cliquez ou glissez le fichier ici</div>
+                        <div class="formats">PDF uniquement — max 4 pages</div>
+                        <div class="file-name" id="fileNameProjection"></div>
+                        <input type="file" id="fileProjection" accept=".pdf" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Compagnie d'assurance <span class="required">*</span></label>
+                    <select id="compagnie" required>
+                        <option value="">— Selectionnez la compagnie —</option>
+                        <option value="Afi.Esca">Afi.Esca</option>
+                        <option value="AG Insurance">AG Insurance</option>
+                        <option value="Allianz">Allianz</option>
+                        <option value="Athora">Athora</option>
+                        <option value="AXA">AXA</option>
+                        <option value="NN">NN</option>
+                        <option value="Vivium">Vivium</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="submit-btn" id="submitBtn">
+                    Generer les fiches pre-remplies
+                </button>
+
+                <div class="status" id="status"></div>
+            </form>
+
+            <div class="result-container" id="resultContainer"></div>
+
+            <div class="footer-note">
+                DAP — Outil interne Patrimoine
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="pdf-templates.js"></script>
+    <script>
+        // pdf.js — disable worker to avoid CORS issues with local serving
+        pdfjsLib.GlobalWorkerOptions.workerSrc = '';
+        pdfjsLib.disableWorker = true;
+
+        // Convertit un PDF File en tableau de Blobs JPEG (une par page)
+        async function pdfToImages(file, maxPages = 4) {
+            const arrayBuf = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuf }).promise;
+            const pages = Math.min(pdf.numPages, maxPages);
+            const images = [];
+            for (let i = 1; i <= pages; i++) {
+                const page = await pdf.getPage(i);
+                const scale = 2;
+                const viewport = page.getViewport({ scale });
+                const canvas = document.createElement('canvas');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                const ctx = canvas.getContext('2d');
+                await page.render({ canvasContext: ctx, viewport }).promise;
+                const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.85));
+                images.push(blob);
+            }
+            return images;
+        }
+
+        // Configuration
+        const WEBHOOK_URL = 'https://n8n.srv1387885.hstgr.cloud/webhook/fiche-patrimoine';
+
+        function base64ToBytes(b64) {
+            const binary = atob(b64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            return bytes;
+        }
+
+        // Steps management
+        function setStep(num) {
+            for (let i = 1; i <= 3; i++) {
+                const el = document.getElementById('step' + i);
+                el.className = 'step';
+                if (i < num) el.className = 'step done';
+                if (i === num) el.className = 'step active';
+                // Update done checkmark
+                if (i < num) el.querySelector('.step-num').textContent = '✓';
+                else el.querySelector('.step-num').textContent = i;
+            }
+        }
+
+        function buildSection(title, fields) {
+            const rows = fields.map(([label, value]) => {
+                const val = value && value !== 'NON LISIBLE' && value !== 'NON TROUVE'
+                    ? `<span class="value">${value}</span>`
+                    : `<span class="value empty">${value || '—'}</span>`;
+                return `<div class="result-field"><span class="label">${label}</span>${val}</div>`;
+            }).join('');
+            return `<div class="result-section"><h3>${title}</h3><div class="result-grid">${rows}</div></div>`;
+        }
+
+        // File upload handlers
+        function setupFileUpload(inputId, dropId, fileNameId) {
+            const input = document.getElementById(inputId);
+            const drop = document.getElementById(dropId);
+            const fileName = document.getElementById(fileNameId);
+
+            input.addEventListener('change', () => {
+                if (input.files.length > 0) {
+                    fileName.innerHTML = '✓ ' + input.files[0].name;
+                    drop.classList.add('has-file');
+                } else {
+                    fileName.textContent = '';
+                    drop.classList.remove('has-file');
+                }
+            });
+
+            drop.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                drop.style.borderColor = '#c8a94e';
+                drop.style.background = '#fffdf5';
+            });
+
+            drop.addEventListener('dragleave', () => {
+                drop.style.borderColor = input.files.length > 0 ? '#10b981' : '#d0d5dd';
+                drop.style.background = input.files.length > 0 ? '#f0fdf4' : '#fafbfc';
+            });
+
+            drop.addEventListener('drop', (e) => {
+                e.preventDefault();
+                if (e.dataTransfer.files.length > 0) {
+                    input.files = e.dataTransfer.files;
+                    input.dispatchEvent(new Event('change'));
+                }
+            });
+        }
+
+        setupFileUpload('fileCI', 'dropCI', 'fileNameCI');
+        setupFileUpload('fileProjection', 'dropProjection', 'fileNameProjection');
+
+        // Form submission
+        document.getElementById('ficheForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const btn = document.getElementById('submitBtn');
+            const status = document.getElementById('status');
+
+            const fileCI = document.getElementById('fileCI').files[0];
+            const fileProjection = document.getElementById('fileProjection').files[0];
+            const compagnie = document.getElementById('compagnie').value;
+
+            if (!fileCI || !fileProjection || !compagnie) {
+                status.className = 'status error';
+                status.textContent = 'Veuillez remplir tous les champs.';
+                return;
+            }
+
+            btn.disabled = true;
+            setStep(2);
+
+            try {
+                status.className = 'status loading';
+                status.innerHTML = '<div class="spinner"></div> Conversion du PDF en images...';
+
+                const formData = new FormData();
+                formData.append('carte_identite', fileCI);
+                formData.append('compagnie', compagnie);
+
+                const isPdf = fileProjection.type === 'application/pdf' || fileProjection.name.toLowerCase().endsWith('.pdf');
+                if (isPdf) {
+                    const images = await pdfToImages(fileProjection, 4);
+                    formData.append('projection_pages', images.length.toString());
+                    for (let i = 0; i < images.length; i++) {
+                        formData.append('projection_page_' + i, images[i], 'page_' + i + '.jpg');
+                    }
+                } else {
+                    formData.append('projection', fileProjection);
+                }
+
+                status.innerHTML = '<div class="spinner"></div> Extraction des donnees par IA en cours...';
+
+                const response = await fetch(WEBHOOK_URL, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(`Erreur serveur (${response.status}): ${errText.substring(0, 200)}`);
+                }
+
+                const rawText = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(rawText);
+                } catch (parseErr) {
+                    throw new Error(`Reponse invalide du serveur. Debut: ${rawText.substring(0, 100)}`);
+                }
+
+                status.className = 'status loading';
+                status.innerHTML = '<div class="spinner"></div> Remplissage des PDFs en cours...';
+
+                setStep(3);
+
+                // Build result display
+                const resultDiv = document.getElementById('resultContainer');
+                resultDiv.innerHTML = '';
+
+                const fc = data.fiche_client || {};
+                resultDiv.innerHTML += buildSection('Fiche Client — Identite', [
+                    ['Nom', fc.nom], ['Prenom', fc.prenom],
+                    ['Date de naissance', fc.date_naissance], ['Lieu de naissance', fc.lieu_naissance],
+                    ['Nationalite', fc.nationalite], ['N. Registre National', fc.numero_registre_national],
+                    ['Adresse', fc.adresse], ['Code postal', fc.code_postal],
+                    ['Localite', fc.localite],
+                    ['N. carte identite', fc.numero_carte_identite], ['Valable jusqu\'a', fc.valable_jusqua]
+                ]);
+
+                const fi = data.fiche_intermediation || {};
+                resultDiv.innerHTML += buildSection('Fiche Intermediation — Produit', [
+                    ['Compagnie', fi.compagnie], ['Produit', fi.produit],
+                    ['Type branche', fi.type_branche], ['Prime', fi.prime_montant],
+                    ['Type de prime', fi.prime_type], ['Periodicite', fi.prime_periodicite],
+                    ['Duree', fi.duree ? fi.duree + ' ans' : ''], ['Date effet', fi.date_effet],
+                    ['Rendement garanti', fi.rendement_garanti], ['Frais entree', fi.frais_entree],
+                    ['Frais gestion', fi.frais_gestion], ['Taxe prime', fi.taxe_prime],
+                    ['Beneficiaire vie', fi.beneficiaire_vie], ['Beneficiaire deces', fi.beneficiaire_deces],
+                    ['Avantage fiscal', fi.avantage_fiscal], ['Regime fiscal', fi.regime_fiscal]
+                ]);
+
+                // Fill PDFs
+                const ci = data.extraction_ci || {};
+                const nom = fc.nom || '';
+                const prenom = fc.prenom || '';
+                const today = new Date().toLocaleDateString('fr-BE');
+
+                // --- FICHE CLIENT PDF ---
+                const clientPdf = await PDFLib.PDFDocument.load(base64ToBytes(FICHE_CLIENT_B64));
+                const clientForm = clientPdf.getForm();
+                const setField = (form, name, value) => {
+                    try { if (value && value !== 'NON LISIBLE' && value !== 'NON TROUVE') form.getTextField(name).setText(value); } catch(e) {}
+                };
+                setField(clientForm, 'Zone de texte 1', nom);
+                setField(clientForm, 'Zone de texte 1_2', prenom);
+                setField(clientForm, 'Zone de texte 1_3', ci.adresse_rue || '');
+                setField(clientForm, 'Zone de texte 1_12', ci.adresse_numero || '');
+                setField(clientForm, 'Zone de texte 1_4', fc.code_postal);
+                setField(clientForm, 'Zone de texte 1_14', fc.localite);
+                setField(clientForm, 'Zone de texte 1_5', fc.date_naissance);
+                setField(clientForm, 'Zone de texte 1_15', fc.lieu_naissance);
+                setField(clientForm, 'Zone de texte 1_6', fc.nationalite);
+                setField(clientForm, 'Zone de texte 1_16', 'Belgique');
+                setField(clientForm, 'Zone de texte 1_7', fc.numero_registre_national);
+                setField(clientForm, 'Zone de texte 1_8', fc.numero_carte_identite);
+                setField(clientForm, 'Zone de texte 1_18', fc.valable_jusqua);
+                setField(clientForm, 'Zone de texte 1_10', 'Belgique');
+                setField(clientForm, 'Zone de texte 1_24', fc.localite);
+                setField(clientForm, 'Zone de texte 1_25', today);
+                setField(clientForm, 'Zone de texte 1_27', prenom + ' ' + nom);
+                const clientBytes = await clientPdf.save();
+
+                // --- FICHE INTERMEDIATION PDF ---
+                const interPdf = await PDFLib.PDFDocument.load(base64ToBytes(FICHE_INTER_B64));
+                const interForm = interPdf.getForm();
+                setField(interForm, 'Zone de texte 1', nom);
+                setField(interForm, 'Zone de texte 1_12', prenom);
+                setField(interForm, 'Zone de texte 1_2', ci.adresse_rue || '');
+                setField(interForm, 'Zone de texte 1_13', ci.adresse_numero || '');
+                setField(interForm, 'Zone de texte 1_3', fc.code_postal);
+                setField(interForm, 'Zone de texte 1_15', fc.localite);
+                setField(interForm, 'Zone de texte 1_4', fc.date_naissance);
+                setField(interForm, 'Zone de texte 1_16', fc.lieu_naissance);
+                setField(interForm, 'Zone de texte 1_5', fc.nationalite);
+                setField(interForm, 'Zone de texte 1_17', 'Belgique');
+                setField(interForm, 'Zone de texte 1_6', fc.numero_registre_national);
+                setField(interForm, 'Zone de texte 1_7', fc.numero_carte_identite);
+                setField(interForm, 'Zone de texte 1_19', fc.valable_jusqua);
+                setField(interForm, 'Zone de texte 1_9', 'Belgique');
+                const interBytes = await interPdf.save();
+
+                // Download buttons
+                const clientBlob = new Blob([clientBytes], { type: 'application/pdf' });
+                const interBlob = new Blob([interBytes], { type: 'application/pdf' });
+                const clientUrl = URL.createObjectURL(clientBlob);
+                const interUrl = URL.createObjectURL(interBlob);
+
+                const clientName = `Fiche-Client-${nom}-${prenom}.pdf`;
+                const interName = `Fiche-Intermediation-${nom}-${prenom}.pdf`;
+
+                status.className = 'status success';
+                status.innerHTML = `Fiches pre-remplies avec succes !
+                    <div class="download-buttons">
+                        <a href="${clientUrl}" download="${clientName}" class="download-btn primary">📋 Fiche Client</a>
+                        <a href="${interUrl}" download="${interName}" class="download-btn secondary">📋 Fiche Intermediation</a>
+                    </div>`;
+
+            } catch (error) {
+                status.className = 'status error';
+                status.textContent = `Erreur : ${error.message}`;
+                setStep(1);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
