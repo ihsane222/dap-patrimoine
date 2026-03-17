@@ -717,17 +717,19 @@
                 resultDiv.innerHTML = '';
 
                 const fc = data.fiche_client || {};
-                resultDiv.innerHTML += buildSection('Fiche Client — Identite', [
+                resultDiv.innerHTML += buildSection('Client — Identite', [
                     ['Nom', fc.nom], ['Prenom', fc.prenom],
                     ['Date de naissance', fc.date_naissance], ['Lieu de naissance', fc.lieu_naissance],
                     ['Nationalite', fc.nationalite], ['N. Registre National', fc.numero_registre_national],
                     ['Adresse', fc.adresse], ['Code postal', fc.code_postal],
-                    ['Localite', fc.localite],
-                    ['N. carte identite', fc.numero_carte_identite], ['Valable jusqu\'a', fc.valable_jusqua]
+                    ['Localite', fc.localite], ['Email', fc.email],
+                    ['N. carte identite', fc.numero_carte_identite], ['Valable jusqu\'a', fc.valable_jusqua],
+                    ['Profession', fc.profession], ['Statut social', fc.statut_social],
+                    ['Fumeur', fc.fumeur], ['IBAN', fc.iban]
                 ]);
 
                 const fi = data.fiche_intermediation || {};
-                resultDiv.innerHTML += buildSection('Fiche Intermediation — Produit', [
+                resultDiv.innerHTML += buildSection('Produit — Assurance-vie', [
                     ['Compagnie', fi.compagnie], ['Produit', fi.produit],
                     ['Type branche', fi.type_branche], ['Prime', fi.prime_montant],
                     ['Type de prime', fi.prime_type], ['Periodicite', fi.prime_periodicite],
@@ -735,11 +737,12 @@
                     ['Rendement garanti', fi.rendement_garanti], ['Frais entree', fi.frais_entree],
                     ['Frais gestion', fi.frais_gestion], ['Taxe prime', fi.taxe_prime],
                     ['Beneficiaire vie', fi.beneficiaire_vie], ['Beneficiaire deces', fi.beneficiaire_deces],
-                    ['Avantage fiscal', fi.avantage_fiscal], ['Regime fiscal', fi.regime_fiscal]
+                    ['Avantage fiscal', fi.avantage_fiscal], ['Capital deces', fi.capital_deces],
+                    ['Assure', (fi.assure_prenom || '') + ' ' + (fi.assure_nom || '')],
+                    ['N. proposition', fi.numero_proposition]
                 ]);
 
                 // Fill PDFs
-                const ci = data.extraction_ci || {};
                 const nom = fc.nom || '';
                 const prenom = fc.prenom || '';
                 const today = new Date().toLocaleDateString('fr-BE');
@@ -752,8 +755,7 @@
                 };
                 setField(clientForm, 'Zone de texte 1', nom);
                 setField(clientForm, 'Zone de texte 1_2', prenom);
-                setField(clientForm, 'Zone de texte 1_3', ci.adresse_rue || '');
-                setField(clientForm, 'Zone de texte 1_12', ci.adresse_numero || '');
+                setField(clientForm, 'Zone de texte 1_3', fc.adresse);
                 setField(clientForm, 'Zone de texte 1_4', fc.code_postal);
                 setField(clientForm, 'Zone de texte 1_14', fc.localite);
                 setField(clientForm, 'Zone de texte 1_5', fc.date_naissance);
@@ -763,6 +765,7 @@
                 setField(clientForm, 'Zone de texte 1_7', fc.numero_registre_national);
                 setField(clientForm, 'Zone de texte 1_8', fc.numero_carte_identite);
                 setField(clientForm, 'Zone de texte 1_18', fc.valable_jusqua);
+                setField(clientForm, 'Zone de texte 1_9', fc.email);
                 setField(clientForm, 'Zone de texte 1_10', 'Belgique');
                 setField(clientForm, 'Zone de texte 1_24', fc.localite);
                 setField(clientForm, 'Zone de texte 1_25', today);
@@ -774,8 +777,7 @@
                 const interForm = interPdf.getForm();
                 setField(interForm, 'Zone de texte 1', nom);
                 setField(interForm, 'Zone de texte 1_12', prenom);
-                setField(interForm, 'Zone de texte 1_2', ci.adresse_rue || '');
-                setField(interForm, 'Zone de texte 1_13', ci.adresse_numero || '');
+                setField(interForm, 'Zone de texte 1_2', fc.adresse);
                 setField(interForm, 'Zone de texte 1_3', fc.code_postal);
                 setField(interForm, 'Zone de texte 1_15', fc.localite);
                 setField(interForm, 'Zone de texte 1_4', fc.date_naissance);
