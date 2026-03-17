@@ -727,7 +727,7 @@
                     ['N. carte identite', fc.numero_carte_identite], ['Valable jusqu\'a', fc.valable_jusqua],
                     ['Profession', fc.profession], ['Statut social', fc.statut_social],
                     ['Fumeur', fc.fumeur], ['IBAN', fc.iban],
-                    ['Telephone', fc.telephone], ['Etat civil', fi.etat_civil]
+                    ['Telephone', fc.telephone]
                 ]);
 
                 const fi = data.fiche_intermediation || {};
@@ -741,7 +741,8 @@
                     ['Beneficiaire vie', fi.beneficiaire_vie], ['Beneficiaire deces', fi.beneficiaire_deces],
                     ['Avantage fiscal', fi.avantage_fiscal], ['Capital deces', fi.capital_deces],
                     ['Assure', (fi.assure_prenom || '') + ' ' + (fi.assure_nom || '')],
-                    ['N. proposition', fi.numero_proposition]
+                    ['N. proposition', fi.numero_proposition],
+                    ['Etat civil', fi.etat_civil]
                 ]);
 
                 // Fill PDFs
