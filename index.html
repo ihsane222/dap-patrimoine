@@ -726,7 +726,8 @@
                     ['Localite', fc.localite], ['Email', fc.email],
                     ['N. carte identite', fc.numero_carte_identite], ['Valable jusqu\'a', fc.valable_jusqua],
                     ['Profession', fc.profession], ['Statut social', fc.statut_social],
-                    ['Fumeur', fc.fumeur], ['IBAN', fc.iban]
+                    ['Fumeur', fc.fumeur], ['IBAN', fc.iban],
+                    ['Telephone', fc.telephone], ['Etat civil', fi.etat_civil]
                 ]);
 
                 const fi = data.fiche_intermediation || {};
@@ -815,7 +816,9 @@
                 setField(clientForm, 'Zone de texte 1_8', fc.numero_carte_identite);
                 setField(clientForm, 'Zone de texte 1_18', fc.valable_jusqua);
                 setField(clientForm, 'Zone de texte 1_9', fc.email);
+                setField(clientForm, 'Zone de texte 1_19', fc.telephone);
                 setField(clientForm, 'Zone de texte 1_10', 'Belgique');
+                setField(clientForm, 'Zone de texte 1_11', fc.iban);
 
                 // Signature
                 setField(clientForm, 'Zone de texte 1_24', fc.localite);
@@ -848,12 +851,43 @@
                 setField(interForm, 'Zone de texte 1_7', fc.numero_carte_identite);
                 setField(interForm, 'Zone de texte 1_19', fc.valable_jusqua);
                 setField(interForm, 'Zone de texte 1_8', fc.email);
+                setField(interForm, 'Zone de texte 1_20', fc.telephone);
                 setField(interForm, 'Zone de texte 1_9', 'Belgique');
+                setField(interForm, 'Zone de texte 1_21', 'Belgique');
+                setField(interForm, 'Zone de texte 1_10', fc.numero_registre_national);
+                setField(interForm, 'Zone de texte 1_11', fc.iban);
 
                 // Partie I — Exigences et besoins
                 setDropdown(interForm, 'Zone de liste 2_2', getAgeBracket(fc.date_naissance));
                 setDropdown(interForm, 'Zone de liste 1_2', getProfCategory(fc.profession, fc.statut_social));
                 setField(interForm, 'Zone de texte 1_24', fc.profession);
+
+                // Etat civil
+                if (fi.etat_civil) {
+                    const ec = fi.etat_civil.toLowerCase();
+                    if (ec.includes('mari')) setDropdown(interForm, 'Zone de liste 2_3', 'Marié');
+                    else if (ec.includes('cohab')) setDropdown(interForm, 'Zone de liste 2_3', 'Cohabitant légal/Contrat de vie commune');
+                    else setDropdown(interForm, 'Zone de liste 2_3', 'Célibataire');
+                }
+
+                // Objectif — déduit du type de produit
+                if (fi.type_branche || fi.avantage_fiscal) {
+                    const af = (fi.avantage_fiscal || '').toLowerCase();
+                    if (af.includes('pension') || af.includes('plci') || af.includes('eip')) {
+                        setDropdown(interForm, 'Zone de liste 1_5', 'Epargner ou investir');
+                    } else {
+                        setDropdown(interForm, 'Zone de liste 1_5', 'Epargner ou investir');
+                    }
+                }
+
+                // Horizon — déduit de la durée
+                if (fi.duree) {
+                    const d = parseInt(fi.duree);
+                    if (d <= 3) setDropdown(interForm, 'Zone de liste 1_8', '3 ans au maximum');
+                    else if (d <= 8) setDropdown(interForm, 'Zone de liste 1_8', '8 ans au maximum');
+                    else if (d <= 16) setDropdown(interForm, 'Zone de liste 1_8', '16 ans au maximum');
+                    else setDropdown(interForm, 'Zone de liste 1_8', 'Plus de 16 ans');
+                }
 
                 // Prime
                 if (fi.prime_type) {
