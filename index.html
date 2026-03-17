@@ -721,7 +721,8 @@
                     ['Nom', fc.nom], ['Prenom', fc.prenom],
                     ['Date de naissance', fc.date_naissance], ['Lieu de naissance', fc.lieu_naissance],
                     ['Nationalite', fc.nationalite], ['N. Registre National', fc.numero_registre_national],
-                    ['Adresse', fc.adresse], ['Code postal', fc.code_postal],
+                    ['Adresse', (fc.adresse_rue || '') + ' ' + (fc.adresse_numero || '')],
+                    ['Code postal', fc.code_postal],
                     ['Localite', fc.localite], ['Email', fc.email],
                     ['N. carte identite', fc.numero_carte_identite], ['Valable jusqu\'a', fc.valable_jusqua],
                     ['Profession', fc.profession], ['Statut social', fc.statut_social],
@@ -755,7 +756,8 @@
                 };
                 setField(clientForm, 'Zone de texte 1', nom);
                 setField(clientForm, 'Zone de texte 1_2', prenom);
-                setField(clientForm, 'Zone de texte 1_3', fc.adresse);
+                setField(clientForm, 'Zone de texte 1_3', fc.adresse_rue);
+                setField(clientForm, 'Zone de texte 1_12', fc.adresse_numero);
                 setField(clientForm, 'Zone de texte 1_4', fc.code_postal);
                 setField(clientForm, 'Zone de texte 1_14', fc.localite);
                 setField(clientForm, 'Zone de texte 1_5', fc.date_naissance);
@@ -777,7 +779,8 @@
                 const interForm = interPdf.getForm();
                 setField(interForm, 'Zone de texte 1', nom);
                 setField(interForm, 'Zone de texte 1_12', prenom);
-                setField(interForm, 'Zone de texte 1_2', fc.adresse);
+                setField(interForm, 'Zone de texte 1_2', fc.adresse_rue);
+                setField(interForm, 'Zone de texte 1_13', fc.adresse_numero);
                 setField(interForm, 'Zone de texte 1_3', fc.code_postal);
                 setField(interForm, 'Zone de texte 1_15', fc.localite);
                 setField(interForm, 'Zone de texte 1_4', fc.date_naissance);
