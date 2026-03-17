@@ -663,9 +663,19 @@
                 status.innerHTML = '<div class="spinner"></div> Conversion du PDF en images...';
 
                 const formData = new FormData();
-                formData.append('carte_identite', fileCI);
                 formData.append('compagnie', compagnie);
 
+                // CI : convertir en image si c'est un PDF
+                const ciIsPdf = fileCI.type === 'application/pdf' || fileCI.name.toLowerCase().endsWith('.pdf');
+                if (ciIsPdf) {
+                    const ciImages = await pdfToImages(fileCI, 2);
+                    // Envoyer la première page (ou les 2 si recto/verso)
+                    formData.append('carte_identite', ciImages[0], 'ci_recto.jpg');
+                } else {
+                    formData.append('carte_identite', fileCI);
+                }
+
+                // Projection : convertir en images si c'est un PDF
                 const isPdf = fileProjection.type === 'application/pdf' || fileProjection.name.toLowerCase().endsWith('.pdf');
                 if (isPdf) {
                     const images = await pdfToImages(fileProjection, 4);
