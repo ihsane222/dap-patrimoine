@@ -748,12 +748,59 @@
                 const prenom = fc.prenom || '';
                 const today = new Date().toLocaleDateString('fr-BE');
 
-                // --- FICHE CLIENT PDF ---
-                const clientPdf = await PDFLib.PDFDocument.load(base64ToBytes(FICHE_CLIENT_B64));
-                const clientForm = clientPdf.getForm();
+                // Helpers
                 const setField = (form, name, value) => {
                     try { if (value && value !== 'NON LISIBLE' && value !== 'NON TROUVE') form.getTextField(name).setText(value); } catch(e) {}
                 };
+                const setDropdown = (form, name, value) => {
+                    try { if (value) form.getDropdown(name).select(value); } catch(e) {}
+                };
+                const setRadio = (form, name, value) => {
+                    try { if (value) form.getRadioGroup(name).select(value); } catch(e) {}
+                };
+                const checkBox = (form, name) => {
+                    try { form.getCheckBox(name).check(); } catch(e) {}
+                };
+
+                // Calcul tranche d'age depuis date de naissance
+                function getAgeBracket(dn) {
+                    if (!dn) return '';
+                    const parts = dn.split('/');
+                    if (parts.length < 3) return '';
+                    const birth = new Date(parts[2], parts[1]-1, parts[0]);
+                    const age = Math.floor((Date.now() - birth) / 31557600000);
+                    if (age < 18) return 'Moin de 18 ans';
+                    if (age <= 35) return 'Entre 18 et 35 ans ';
+                    if (age <= 65) return 'Entre 36 et 65 ans ';
+                    return 'Plus de 65 ans ';
+                }
+
+                // Mapper catégorie professionnelle
+                function getProfCategory(prof, statut) {
+                    const p = ((prof || '') + ' ' + (statut || '')).toLowerCase();
+                    if (p.includes('fonctionnaire')) return 'Fonctionnaire';
+                    if (p.includes('employ')) return 'Employé';
+                    if (p.includes('ouvri')) return 'Ouvrier';
+                    if (p.includes('liberal')) return 'Profession libérale';
+                    if (p.includes('ind') && p.includes('pendant')) return 'Indépendant';
+                    if (p.includes('salari')) return 'Employé';
+                    if (p.includes('retrait') || p.includes('pension')) return 'Retraité';
+                    if (p.includes('etudiant') || p.includes('étudiant')) return 'Etudiant';
+                    if (p.includes('mandat')) return "Mandataire d'une société";
+                    return '';
+                }
+
+                // --- FICHE CLIENT PDF ---
+                const clientPdf = await PDFLib.PDFDocument.load(base64ToBytes(FICHE_CLIENT_B64));
+                const clientForm = clientPdf.getForm();
+
+                // Bureau DAP
+                setDropdown(clientForm, 'Zone de liste 2', 'Degauquier and Partners');
+                setDropdown(clientForm, 'Zone de liste 3', 'Rue du Bergeant 10, 7900 Leuze-en-Hainaut');
+                setDropdown(clientForm, 'Zone de liste 3_2', '069/60.02.17');
+                setDropdown(clientForm, 'Zone de liste 1', 'Inscrit à la FSMA sous le numéro 45523 A');
+
+                // Identite
                 setField(clientForm, 'Zone de texte 1', nom);
                 setField(clientForm, 'Zone de texte 1_2', prenom);
                 setField(clientForm, 'Zone de texte 1_3', fc.adresse_rue);
@@ -769,6 +816,8 @@
                 setField(clientForm, 'Zone de texte 1_18', fc.valable_jusqua);
                 setField(clientForm, 'Zone de texte 1_9', fc.email);
                 setField(clientForm, 'Zone de texte 1_10', 'Belgique');
+
+                // Signature
                 setField(clientForm, 'Zone de texte 1_24', fc.localite);
                 setField(clientForm, 'Zone de texte 1_25', today);
                 setField(clientForm, 'Zone de texte 1_27', prenom + ' ' + nom);
@@ -777,6 +826,14 @@
                 // --- FICHE INTERMEDIATION PDF ---
                 const interPdf = await PDFLib.PDFDocument.load(base64ToBytes(FICHE_INTER_B64));
                 const interForm = interPdf.getForm();
+
+                // Bureau DAP
+                setDropdown(interForm, 'Zone de liste 2', 'Degauquier and Partners');
+                setDropdown(interForm, 'Zone de liste 3', 'Rue du Bergeant 10, 7900 Leuze-en-Hainaut');
+                setDropdown(interForm, 'Zone de liste 3_2', '069/60.02.17');
+                setDropdown(interForm, 'Zone de liste 1', 'Inscrit à la FSMA sous le numéro 45523 A');
+
+                // Identite client
                 setField(interForm, 'Zone de texte 1', nom);
                 setField(interForm, 'Zone de texte 1_12', prenom);
                 setField(interForm, 'Zone de texte 1_2', fc.adresse_rue);
@@ -790,7 +847,41 @@
                 setField(interForm, 'Zone de texte 1_6', fc.numero_registre_national);
                 setField(interForm, 'Zone de texte 1_7', fc.numero_carte_identite);
                 setField(interForm, 'Zone de texte 1_19', fc.valable_jusqua);
+                setField(interForm, 'Zone de texte 1_8', fc.email);
                 setField(interForm, 'Zone de texte 1_9', 'Belgique');
+
+                // Partie I — Exigences et besoins
+                setDropdown(interForm, 'Zone de liste 2_2', getAgeBracket(fc.date_naissance));
+                setDropdown(interForm, 'Zone de liste 1_2', getProfCategory(fc.profession, fc.statut_social));
+                setField(interForm, 'Zone de texte 1_24', fc.profession);
+
+                // Prime
+                if (fi.prime_type) {
+                    const pt = fi.prime_type.toLowerCase();
+                    if (pt.includes('unique')) setRadio(interForm, 'Bouton radio 1_5', '1');
+                    else if (pt.includes('period')) setRadio(interForm, 'Bouton radio 1_5', '2');
+                    else if (pt.includes('libre')) setRadio(interForm, 'Bouton radio 1_5', '3');
+                }
+                if (fi.prime_montant) {
+                    const montant = fi.prime_montant.replace(/[^\d.,]/g, '').trim();
+                    setField(interForm, 'Zone de texte 1_26', montant);
+                    if (fi.prime_periodicite) setField(interForm, 'Zone de texte 1_27', fi.prime_periodicite);
+                }
+
+                // Avantage fiscal
+                if (fi.avantage_fiscal) {
+                    const af = fi.avantage_fiscal.toLowerCase();
+                    if (af.includes('non') || af === 'aucun') {
+                        setDropdown(interForm, 'Zone de liste 1_4', 'Non');
+                    } else {
+                        setDropdown(interForm, 'Zone de liste 1_4', 'Oui');
+                    }
+                }
+
+                // Signature
+                setField(interForm, 'Zone de texte 1_45', fc.localite);
+                setField(interForm, 'Zone de texte 2_8', today);
+
                 const interBytes = await interPdf.save();
 
                 // Download buttons
