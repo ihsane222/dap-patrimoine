@@ -583,7 +583,13 @@
         pdfjsLib.GlobalWorkerOptions.workerSrc = '';
         pdfjsLib.disableWorker = true;
 
-        // Convertit un PDF File en tableau de Blobs JPEG (une par page)
+        // Plafond de pixels par image. L'API de vision (Groq) refuse
+        // les images > 33 177 600 px. On vise large sous la limite :
+        // 12 Mpx suffit pour lire une carte d'identite.
+        const MAX_IMG_PIXELS = 12000000;
+
+        // Convertit un PDF File en tableau de Blobs JPEG (une par page).
+        // L'echelle est plafonnee pour ne jamais depasser MAX_IMG_PIXELS.
         async function pdfToImages(file, maxPages = 4) {
             const arrayBuf = await file.arrayBuffer();
             const pdf = await pdfjsLib.getDocument({ data: arrayBuf }).promise;
@@ -591,7 +597,11 @@
             const images = [];
             for (let i = 1; i <= pages; i++) {
                 const page = await pdf.getPage(i);
-                const scale = 2;
+                const base = page.getViewport({ scale: 1 });
+                let scale = 2;
+                if (base.width * base.height * scale * scale > MAX_IMG_PIXELS) {
+                    scale = Math.sqrt(MAX_IMG_PIXELS / (base.width * base.height));
+                }
                 const viewport = page.getViewport({ scale });
                 const canvas = document.createElement('canvas');
                 canvas.width = viewport.width;
@@ -602,6 +612,28 @@
                 images.push(blob);
             }
             return images;
+        }
+
+        // Reduit une image (File ou Blob) sous MAX_IMG_PIXELS si besoin.
+        // Renvoie un Blob JPEG ; si l'image est deja sous la limite, la
+        // renvoie inchangee.
+        async function boundImage(blob) {
+            try {
+                const bmp = await createImageBitmap(blob);
+                const pixels = bmp.width * bmp.height;
+                if (pixels <= MAX_IMG_PIXELS) { bmp.close && bmp.close(); return blob; }
+                const ratio = Math.sqrt(MAX_IMG_PIXELS / pixels);
+                const w = Math.round(bmp.width * ratio);
+                const h = Math.round(bmp.height * ratio);
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                canvas.getContext('2d').drawImage(bmp, 0, 0, w, h);
+                bmp.close && bmp.close();
+                return await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.85));
+            } catch (e) {
+                return blob;
+            }
         }
 
         // Configuration
@@ -737,17 +769,17 @@
                 const formData = new FormData();
                 formData.append('compagnie', compagnie);
 
-                // CI : convertir en image si c'est un PDF
+                // CI : convertir en image si c'est un PDF, sinon borner la taille
                 const ciIsPdf = fileCI.type === 'application/pdf' || fileCI.name.toLowerCase().endsWith('.pdf');
                 if (ciIsPdf) {
                     const ciImages = await pdfToImages(fileCI, 2);
                     // Envoyer la première page (ou les 2 si recto/verso)
                     formData.append('carte_identite', ciImages[0], 'ci_recto.jpg');
                 } else {
-                    formData.append('carte_identite', fileCI);
+                    formData.append('carte_identite', await boundImage(fileCI), 'ci_recto.jpg');
                 }
 
-                // Projection : convertir en images si c'est un PDF
+                // Projection : convertir en images si c'est un PDF, sinon borner
                 const isPdf = fileProjection.type === 'application/pdf' || fileProjection.name.toLowerCase().endsWith('.pdf');
                 if (isPdf) {
                     const images = await pdfToImages(fileProjection, 4);
@@ -756,7 +788,7 @@
                         formData.append('projection_page_' + i, images[i], 'page_' + i + '.jpg');
                     }
                 } else {
-                    formData.append('projection', fileProjection);
+                    formData.append('projection', await boundImage(fileProjection), 'projection.jpg');
                 }
 
                 status.innerHTML = '<div class="spinner"></div> Extraction des donnees par IA en cours...';
@@ -1127,11 +1159,10 @@
                 if (ciIsPdf) {
                     const ciImages = await pdfToImages(fileCI, 2);
                     ciBlob = ciImages[0];
-                    formData.append('carte_identite', ciBlob, 'ci_recto.jpg');
                 } else {
-                    ciBlob = fileCI;
-                    formData.append('carte_identite', fileCI);
+                    ciBlob = await boundImage(fileCI);
                 }
+                formData.append('carte_identite', ciBlob, 'ci_recto.jpg');
                 // projection requise par le webhook -> on renvoie la CI
                 formData.append('projection', ciBlob, 'ci_dup.jpg');
 
