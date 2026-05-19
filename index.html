@@ -156,6 +156,34 @@
             margin-bottom: 22px;
         }
 
+        .type-selector {
+            display: flex;
+            gap: 6px;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 10px;
+        }
+
+        .type-option {
+            flex: 1;
+            padding: 10px 8px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            color: #64748b;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .type-option.active {
+            background: #1a1a2e;
+            color: #fff;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+        }
+
         label {
             display: block;
             font-weight: 600;
@@ -487,6 +515,14 @@
 
             <form id="ficheForm">
                 <div class="form-group">
+                    <label>Type de fiche <span class="required">*</span></label>
+                    <div class="type-selector" id="typeSelector">
+                        <button type="button" class="type-option active" data-type="epargne">Epargne / Investissement</button>
+                        <button type="button" class="type-option" data-type="srd">Solde restant du</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
                     <label>Carte d'identite du client <span class="required">*</span> <span class="hint">recto ou recto/verso</span></label>
                     <div class="file-upload" id="dropCI">
                         <div class="icon">🪪</div>
@@ -497,6 +533,7 @@
                     </div>
                 </div>
 
+                <div id="epargneFields">
                 <div class="form-group">
                     <label>Projection / Offre compagnie <span class="required">*</span></label>
                     <div class="file-upload" id="dropProjection">
@@ -520,6 +557,7 @@
                         <option value="NN">NN</option>
                         <option value="Vivium">Vivium</option>
                     </select>
+                </div>
                 </div>
 
                 <button type="submit" class="submit-btn" id="submitBtn">
@@ -638,9 +676,43 @@
         setupFileUpload('fileCI', 'dropCI', 'fileNameCI');
         setupFileUpload('fileProjection', 'dropProjection', 'fileNameProjection');
 
+        // Selecteur de type de fiche
+        let ficheType = 'epargne';
+        document.querySelectorAll('.type-option').forEach(opt => {
+            opt.addEventListener('click', () => {
+                document.querySelectorAll('.type-option').forEach(b => b.classList.remove('active'));
+                opt.classList.add('active');
+                ficheType = opt.dataset.type;
+
+                const epargneFields = document.getElementById('epargneFields');
+                const fileProjection = document.getElementById('fileProjection');
+                const compagnie = document.getElementById('compagnie');
+                const srdMode = ficheType === 'srd';
+
+                epargneFields.style.display = srdMode ? 'none' : '';
+                if (srdMode) {
+                    fileProjection.removeAttribute('required');
+                    compagnie.removeAttribute('required');
+                } else {
+                    fileProjection.setAttribute('required', '');
+                    compagnie.setAttribute('required', '');
+                }
+                document.getElementById('submitBtn').textContent =
+                    srdMode ? 'Generer la fiche SRD' : 'Generer les fiches pre-remplies';
+
+                // reinitialiser l'etat
+                const status = document.getElementById('status');
+                status.className = 'status';
+                status.textContent = '';
+                document.getElementById('resultContainer').innerHTML = '';
+                setStep(1);
+            });
+        });
+
         // Form submission
         document.getElementById('ficheForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (ficheType === 'srd') { await handleSRD(); return; }
 
             const btn = document.getElementById('submitBtn');
             const status = document.getElementById('status');
@@ -943,6 +1015,176 @@
                 btn.disabled = false;
             }
         });
+
+        // ============================================================
+        // FICHE SOLDE RESTANT DU (SRD)
+        // Produit de prevoyance — pas de profil de risque investissement.
+        // L'outil pre-remplit uniquement le bloc identite (~15 champs).
+        // Le reste de la fiche (situation financiere, etc.) reste a
+        // remplir manuellement par le courtier.
+        // ============================================================
+
+        // Tranche d'age — options exactes du template SRD
+        // ("3. Fiche intermediation Vie SANS INVEST"). Libelles sensibles
+        // aux espaces de fin : ne pas modifier.
+        function getAgeBracketSRD(dn) {
+            if (!dn) return '';
+            const p = dn.split('/');
+            if (p.length < 3) return '';
+            const birth = new Date(p[2], p[1] - 1, p[0]);
+            const age = Math.floor((Date.now() - birth) / 31557600000);
+            if (age < 18) return 'Moin de 18 ans';
+            if (age <= 35) return 'Entre 18 et 35 ans ';
+            if (age <= 65) return 'Entre 36 et 65 ans ';
+            return 'Plus de 65 ans ';
+        }
+
+        // Remplit la fiche SRD a partir des donnees d'identite extraites.
+        // Template : srd-template.pdf ("3. Fiche intermediation Vie SANS
+        // INVEST 07_2025"). Noms de champs cartographies le 2026-05-19.
+        // Seul le bloc identite est pre-rempli ; le reste de la fiche
+        // (situation financiere, exigences, etc.) reste a completer par
+        // le courtier.
+        async function fillSRD(fc) {
+            let tplBytes;
+            try {
+                const r = await fetch('srd-template.pdf');
+                if (!r.ok) throw new Error();
+                tplBytes = await r.arrayBuffer();
+            } catch (e) {
+                throw new Error('Template SRD introuvable : le fichier "srd-template.pdf" doit etre a cote de cette page.');
+            }
+
+            const pdf = await PDFLib.PDFDocument.load(tplBytes);
+            const form = pdf.getForm();
+
+            const set = (name, value) => {
+                try {
+                    if (value && value !== 'NON LISIBLE' && value !== 'NON TROUVE')
+                        form.getTextField(name).setText(value);
+                } catch (e) {}
+            };
+            const setDD = (name, value) => {
+                try { if (value) form.getDropdown(name).select(value); } catch (e) {}
+            };
+
+            // Bureau DAP — Degauquier and Partners (Leuze-en-Hainaut)
+            setDD('Zone de liste 2', 'Degauquier and Partners');
+            setDD('Zone de liste 3', 'Rue du Bergeant 10, 7900 Leuze-en-Hainaut');
+            setDD('Zone de liste 3_2', '069/60.02.17');
+            setDD('Zone de liste 1', 'Inscrit à la FSMA sous le numéro 45523 A');
+
+            // Bloc identite (= preneur d'assurance)
+            set('Zone de texte 1', fc.nom);
+            set('Zone de texte 1_12', fc.prenom);
+            set('Zone de texte 1_2', fc.adresse_rue);
+            set('Zone de texte 1_13', fc.adresse_numero);
+            set('Zone de texte 1_3', fc.code_postal);
+            set('Zone de texte 1_15', fc.localite);
+            set('Zone de texte 1_4', fc.date_naissance);
+            set('Zone de texte 1_16', fc.lieu_naissance);
+            set('Zone de texte 1_5', fc.nationalite);
+            set('Zone de texte 1_6', fc.numero_registre_national);
+            set('Zone de texte 1_7', fc.numero_carte_identite);
+            set('Zone de texte 1_19', fc.valable_jusqua);
+            set('Zone de texte 1_8', fc.email);
+            set('Zone de texte 1_20', fc.telephone);
+            set('Zone de texte 1_11', fc.iban);
+
+            // Tranche d'age — derivee de la date de naissance
+            setDD('Zone de liste 2_2', getAgeBracketSRD(fc.date_naissance));
+
+            const bytes = await pdf.save();
+            return new Blob([bytes], { type: 'application/pdf' });
+        }
+
+        // Flux SRD : CI seule -> webhook -> fiche_client -> remplissage.
+        // Le webhook exige une "projection" : on lui renvoie la CI, son
+        // extraction est ignoree (seul fiche_client est utilise).
+        async function handleSRD() {
+            const btn = document.getElementById('submitBtn');
+            const status = document.getElementById('status');
+            const fileCI = document.getElementById('fileCI').files[0];
+
+            if (!fileCI) {
+                status.className = 'status error';
+                status.textContent = 'Veuillez fournir la carte d\'identite.';
+                return;
+            }
+
+            btn.disabled = true;
+            setStep(2);
+
+            try {
+                status.className = 'status loading';
+                status.innerHTML = '<div class="spinner"></div> Conversion du document...';
+
+                const formData = new FormData();
+                formData.append('compagnie', '');
+
+                const ciIsPdf = fileCI.type === 'application/pdf' || fileCI.name.toLowerCase().endsWith('.pdf');
+                let ciBlob;
+                if (ciIsPdf) {
+                    const ciImages = await pdfToImages(fileCI, 2);
+                    ciBlob = ciImages[0];
+                    formData.append('carte_identite', ciBlob, 'ci_recto.jpg');
+                } else {
+                    ciBlob = fileCI;
+                    formData.append('carte_identite', fileCI);
+                }
+                // projection requise par le webhook -> on renvoie la CI
+                formData.append('projection', ciBlob, 'ci_dup.jpg');
+
+                status.innerHTML = '<div class="spinner"></div> Extraction des donnees par IA en cours...';
+
+                const response = await fetch(WEBHOOK_URL, { method: 'POST', body: formData });
+                if (!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(`Erreur serveur (${response.status}): ${errText.substring(0, 200)}`);
+                }
+
+                const rawText = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(rawText);
+                } catch (parseErr) {
+                    throw new Error(`Reponse invalide du serveur. Debut: ${rawText.substring(0, 100)}`);
+                }
+
+                const fc = data.fiche_client || {};
+
+                status.innerHTML = '<div class="spinner"></div> Remplissage de la fiche SRD...';
+                setStep(3);
+
+                const resultDiv = document.getElementById('resultContainer');
+                resultDiv.innerHTML = buildSection('Client — Identite', [
+                    ['Nom', fc.nom], ['Prenom', fc.prenom],
+                    ['Date de naissance', fc.date_naissance], ['Lieu de naissance', fc.lieu_naissance],
+                    ['Nationalite', fc.nationalite], ['N. Registre National', fc.numero_registre_national],
+                    ['Adresse', (fc.adresse_rue || '') + ' ' + (fc.adresse_numero || '')],
+                    ['Code postal', fc.code_postal], ['Localite', fc.localite],
+                    ['N. carte identite', fc.numero_carte_identite], ['Valable jusqu\'a', fc.valable_jusqua],
+                    ['Email', fc.email], ['Telephone', fc.telephone], ['IBAN', fc.iban]
+                ]);
+
+                const blob = await fillSRD(fc);
+                const url = URL.createObjectURL(blob);
+                const fileName = `Fiche-SRD-${fc.nom || ''}-${fc.prenom || ''}.pdf`;
+
+                status.className = 'status success';
+                status.innerHTML = `Fiche SRD pre-remplie (identite uniquement — completer le reste manuellement).
+                    <div class="download-buttons">
+                        <a href="${url}" download="${fileName}" class="download-btn primary">📋 Fiche SRD</a>
+                    </div>`;
+
+            } catch (error) {
+                status.className = 'status error';
+                status.textContent = `Erreur : ${error.message}`;
+                setStep(1);
+            } finally {
+                btn.disabled = false;
+            }
+        }
     </script>
 </body>
 </html>
