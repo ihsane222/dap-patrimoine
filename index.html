@@ -583,10 +583,10 @@
         pdfjsLib.GlobalWorkerOptions.workerSrc = '';
         pdfjsLib.disableWorker = true;
 
-        // Plafond de pixels par image. L'API de vision (Groq) refuse
-        // les images > 33 177 600 px. On vise large sous la limite :
-        // 12 Mpx suffit pour lire une carte d'identite.
-        const MAX_IMG_PIXELS = 12000000;
+        // Plafond de pixels par image. L'API Anthropic accepte 5 Mo par image
+        // et reduit elle-meme au-dela de ~1 600 px de cote : 4 Mpx suffit
+        // largement pour lire une carte d'identite.
+        const MAX_IMG_PIXELS = 4000000;
 
         // Convertit un PDF File en tableau de Blobs JPEG (une par page).
         // L'echelle est plafonnee pour ne jamais depasser MAX_IMG_PIXELS.
@@ -764,29 +764,23 @@
 
             try {
                 status.className = 'status loading';
-                status.innerHTML = '<div class="spinner"></div> Conversion du PDF en images...';
+                status.innerHTML = '<div class="spinner"></div> Preparation des documents...';
 
                 const formData = new FormData();
                 formData.append('compagnie', compagnie);
 
-                // CI : convertir en image si c'est un PDF, sinon borner la taille
+                // CI : un PDF part tel quel (lu nativement par l'IA), une image est bornee
                 const ciIsPdf = fileCI.type === 'application/pdf' || fileCI.name.toLowerCase().endsWith('.pdf');
                 if (ciIsPdf) {
-                    const ciImages = await pdfToImages(fileCI, 2);
-                    // Envoyer la première page (ou les 2 si recto/verso)
-                    formData.append('carte_identite', ciImages[0], 'ci_recto.jpg');
+                    formData.append('carte_identite', new Blob([fileCI], { type: 'application/pdf' }), 'carte_identite.pdf');
                 } else {
-                    formData.append('carte_identite', await boundImage(fileCI), 'ci_recto.jpg');
+                    formData.append('carte_identite', await boundImage(fileCI), 'carte_identite.jpg');
                 }
 
-                // Projection : convertir en images si c'est un PDF, sinon borner
+                // Projection : le PDF part entier, toutes pages comprises (plus de conversion en images)
                 const isPdf = fileProjection.type === 'application/pdf' || fileProjection.name.toLowerCase().endsWith('.pdf');
                 if (isPdf) {
-                    const images = await pdfToImages(fileProjection, 4);
-                    formData.append('projection_pages', images.length.toString());
-                    for (let i = 0; i < images.length; i++) {
-                        formData.append('projection_page_' + i, images[i], 'page_' + i + '.jpg');
-                    }
+                    formData.append('projection', new Blob([fileProjection], { type: 'application/pdf' }), 'projection.pdf');
                 } else {
                     formData.append('projection', await boundImage(fileProjection), 'projection.jpg');
                 }
@@ -1155,16 +1149,11 @@
                 formData.append('compagnie', '');
 
                 const ciIsPdf = fileCI.type === 'application/pdf' || fileCI.name.toLowerCase().endsWith('.pdf');
-                let ciBlob;
-                if (ciIsPdf) {
-                    const ciImages = await pdfToImages(fileCI, 2);
-                    ciBlob = ciImages[0];
-                } else {
-                    ciBlob = await boundImage(fileCI);
-                }
-                formData.append('carte_identite', ciBlob, 'ci_recto.jpg');
+                const ciBlob = ciIsPdf ? new Blob([fileCI], { type: 'application/pdf' }) : await boundImage(fileCI);
+                const ciName = ciIsPdf ? 'carte_identite.pdf' : 'carte_identite.jpg';
+                formData.append('carte_identite', ciBlob, ciName);
                 // projection requise par le webhook -> on renvoie la CI
-                formData.append('projection', ciBlob, 'ci_dup.jpg');
+                formData.append('projection', ciBlob, ciName);
 
                 status.innerHTML = '<div class="spinner"></div> Extraction des donnees par IA en cours...';
 
